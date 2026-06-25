@@ -1,16 +1,22 @@
-const Database = require('better-sqlite3');
+const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
-
-const DB_PATH = path.join(__dirname, '../../data/rebornmc.db');
-
 const fs = require('fs');
+
+// Suppress experimental warning for node:sqlite on Node 22
+const _emit = process.emit.bind(process);
+process.emit = function (name, data) {
+  if (name === 'warning' && data?.name === 'ExperimentalWarning' && data?.message?.includes('SQLite')) return false;
+  return _emit(name, data);
+};
+
 const dataDir = path.join(__dirname, '../../data');
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
 
-const db = new Database(DB_PATH);
+const DB_PATH = path.join(dataDir, 'rebornmc.db');
+const db = new DatabaseSync(DB_PATH);
 
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+db.exec('PRAGMA journal_mode = WAL');
+db.exec('PRAGMA foreign_keys = ON');
 
 function initDatabase() {
   db.exec(`
@@ -103,7 +109,6 @@ function initDatabase() {
     );
   `);
 
-  // Create trigger to update tasks.updated_at
   db.exec(`
     CREATE TRIGGER IF NOT EXISTS update_task_timestamp
     AFTER UPDATE ON tasks
@@ -114,5 +119,22 @@ function initDatabase() {
 }
 
 initDatabase();
+
+// Wrap to convert null-prototype objects to plain objects
+const _prepare = db.prepare.bind(db);
+db.prepare = function (sql) {
+  const stmt = _prepare(sql);
+  const toPlain = (v) => {
+    if (v === null || v === undefined) return v;
+    if (Array.isArray(v)) return v.map(toPlain);
+    if (typeof v === 'object') return Object.assign({}, v);
+    return v;
+  };
+  return {
+    run: (...args) => stmt.run(...args),
+    get: (...args) => toPlain(stmt.get(...args)),
+    all: (...args) => toPlain(stmt.all(...args)),
+  };
+};
 
 module.exports = db;
