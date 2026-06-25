@@ -84,9 +84,13 @@ function initSocket() {
   socket = io();
   socket.on('task:created', (task) => {
     if (task.project_id === currentProject?.id) {
-      allTasks.push(task);
+      if (!allTasks.some(t => t.id === task.id)) {
+        allTasks.push(task);
+      }
       renderCurrentView();
-      showToast(`Nouvelle tâche : ${task.title}`, 'info');
+      if (task.creator_id !== currentUser?.id) {
+        showToast(`Nouvelle tâche : ${task.title}`, 'info');
+      }
     }
   });
   socket.on('task:updated', (task) => {
