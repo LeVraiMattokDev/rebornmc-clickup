@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RebornMC Tasks</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <!-- AUTH SCREEN -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-container">
+      <div class="auth-logo">
+        <span class="logo-icon">🎮</span>
+        <span class="logo-text">RebornMC</span>
+        <span class="logo-sub">Tasks</span>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuthTab('login')">Connexion</button>
+        <button class="auth-tab" onclick="switchAuthTab('register')">Inscription</button>
+      </div>
+      <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="login-email" placeholder="vous@rebornmc.fr" required>
+        </div>
+        <div class="form-group">
+          <label>Mot de passe</label>
+          <input type="password" id="login-password" placeholder="••••••••" required>
+        </div>
+        <div id="login-error" class="form-error"></div>
+        <button type="submit" class="btn-primary full-width">Se connecter</button>
+      </form>
+      <form id="register-form" class="auth-form hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Nom d'utilisateur</label>
+          <input type="text" id="reg-username" placeholder="steve" required>
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="reg-email" placeholder="vous@rebornmc.fr" required>
+        </div>
+        <div class="form-group">
+          <label>Mot de passe</label>
+          <input type="password" id="reg-password" placeholder="•••••••• (min. 6 caractères)" required>
+        </div>
+        <div id="register-error" class="form-error"></div>
+        <button type="submit" class="btn-primary full-width">Créer un compte</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app" class="app hidden">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="workspace-logo">
+          <span>🎮</span>
+        </div>
+        <div class="workspace-name">
+          <span class="ws-title">RebornMC</span>
+          <span class="ws-subtitle">Tasks</span>
+        </div>
+        <button class="sidebar-collapse-btn" onclick="toggleSidebar()">‹</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <a class="nav-item active" onclick="showView('home')" href="#">
+            <span class="nav-icon">🏠</span><span class="nav-label">Accueil</span>
+          </a>
+          <a class="nav-item" onclick="showView('inbox')" href="#">
+            <span class="nav-icon">📥</span><span class="nav-label">Boîte de réception</span>
+          </a>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">
+            <span>Projets</span>
+            <button class="btn-icon" onclick="openProjectModal()" title="Nouveau projet">+</button>
+          </div>
+          <div id="project-list"></div>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-avatar-wrap" onclick="toggleUserMenu()">
+          <div class="user-avatar" id="sidebar-avatar"></div>
+          <div class="user-info">
+            <span id="sidebar-username" class="user-name"></span>
+            <span class="user-role">Membre</span>
+          </div>
+          <span class="chevron">⌄</span>
+        </div>
+        <div class="user-menu hidden" id="user-menu">
+          <a href="#" onclick="showView('settings')">⚙️ Paramètres</a>
+          <a href="#" onclick="logout()">🚪 Déconnexion</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content" id="main-content">
+      <!-- HOME VIEW -->
+      <div id="view-home" class="view">
+        <div class="view-header">
+          <h1>🏠 Tableau de bord</h1>
+        </div>
+        <div class="dashboard-grid">
+          <div class="stats-row" id="stats-row"></div>
+          <div class="recent-activity">
+            <h3>Activité récente</h3>
+            <div id="home-activity"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROJECT VIEW -->
+      <div id="view-project" class="view hidden">
+        <div class="view-header">
+          <div class="project-header-info">
+            <span id="project-icon" class="project-icon-big"></span>
+            <h1 id="project-title"></h1>
+          </div>
+          <div class="view-controls">
+            <div class="view-toggle">
+              <button class="view-btn active" onclick="setProjectView('board')" id="btn-board">
+                ▦ Tableau
+              </button>
+              <button class="view-btn" onclick="setProjectView('list')" id="btn-list">
+                ☰ Liste
+              </button>
+            </div>
+            <div class="filter-bar">
+              <input type="text" id="search-tasks" placeholder="🔍 Rechercher..." oninput="filterTasks()" class="search-input">
+              <select id="filter-priority" onchange="filterTasks()" class="filter-select">
+                <option value="">Priorité</option>
+                <option value="urgent">🔴 Urgent</option>
+                <option value="high">🟠 Haute</option>
+                <option value="medium">🟡 Moyenne</option>
+                <option value="low">🔵 Basse</option>
+              </select>
+              <select id="filter-assignee" onchange="filterTasks()" class="filter-select">
+                <option value="">Assigné</option>
+              </select>
+            </div>
+            <button class="btn-primary" onclick="openTaskModal()">+ Tâche</button>
+            <button class="btn-icon" onclick="openProjectSettingsModal()" title="Paramètres du projet">⚙️</button>
+          </div>
+        </div>
+
+        <!-- BOARD VIEW -->
+        <div id="board-view" class="board-container">
+          <div class="board-columns" id="board-columns"></div>
+        </div>
+
+        <!-- LIST VIEW -->
+        <div id="list-view" class="list-container hidden">
+          <div class="list-header-row">
+            <span class="col-title">Titre</span>
+            <span class="col-status">Statut</span>
+            <span class="col-priority">Priorité</span>
+            <span class="col-assignee">Assigné</span>
+            <span class="col-due">Échéance</span>
+          </div>
+          <div id="task-list-rows"></div>
+        </div>
+      </div>
+
+      <!-- SETTINGS VIEW -->
+      <div id="view-settings" class="view hidden">
+        <div class="view-header">
+          <h1>⚙️ Paramètres</h1>
+        </div>
+        <div class="settings-content">
+          <div class="settings-section">
+            <h3>Webhook Discord global</h3>
+            <p class="settings-desc">URL du webhook Discord pour les notifications par défaut.</p>
+            <div class="form-group">
+              <input type="url" id="global-webhook" placeholder="https://discord.com/api/webhooks/...">
+            </div>
+            <button class="btn-primary" onclick="saveGlobalWebhook()">Sauvegarder</button>
+          </div>
+          <div class="settings-section">
+            <h3>Compte</h3>
+            <p class="settings-desc" id="settings-user-info"></p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- TASK MODAL -->
+  <div id="task-modal" class="modal-overlay hidden" onclick="closeModalOnOverlay(event, 'task-modal')">
+    <div class="modal task-modal-inner">
+      <div class="modal-header" id="task-modal-cover">
+        <h2 id="task-modal-title-display">Nouvelle tâche</h2>
+        <button class="modal-close" onclick="closeModal('task-modal')">✕</button>
+      </div>
+      <div class="modal-body task-modal-body">
+        <div class="task-main-col">
+          <input type="text" id="task-title-input" class="task-title-input" placeholder="Nom de la tâche..." required>
+          <div class="task-meta-row">
+            <div class="meta-item">
+              <label>Statut</label>
+              <select id="task-status">
+                <option value="todo">📋 À faire</option>
+                <option value="in_progress">⚡ En cours</option>
+                <option value="in_review">🔍 En révision</option>
+                <option value="done">✅ Terminé</option>
+              </select>
+            </div>
+            <div class="meta-item">
+              <label>Priorité</label>
+              <select id="task-priority">
+                <option value="low">🔵 Basse</option>
+                <option value="medium" selected>🟡 Moyenne</option>
+                <option value="high">🟠 Haute</option>
+                <option value="urgent">🔴 Urgent</option>
+              </select>
+            </div>
+            <div class="meta-item">
+              <label>Assigné à</label>
+              <select id="task-assignee">
+                <option value="">Non assigné</option>
+              </select>
+            </div>
+            <div class="meta-item">
+              <label>Échéance</label>
+              <input type="date" id="task-due-date">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="task-description" class="task-desc" placeholder="Décrivez la tâche..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Tags</label>
+            <div class="tags-input-container">
+              <div id="tags-display" class="tags-display"></div>
+              <input type="text" id="tags-input" class="tags-input-field" placeholder="Ajouter un tag..." onkeydown="handleTagInput(event)">
+            </div>
+          </div>
+
+          <!-- Comments section (edit mode) -->
+          <div id="comments-section" class="comments-section hidden">
+            <h4>Commentaires</h4>
+            <div id="comments-list"></div>
+            <div class="add-comment">
+              <div class="comment-avatar" id="comment-avatar"></div>
+              <input type="text" id="comment-input" placeholder="Ajouter un commentaire..." onkeydown="handleCommentSubmit(event)">
+              <button class="btn-primary sm" onclick="submitComment()">Envoyer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('task-modal')">Annuler</button>
+        <button class="btn-primary" onclick="saveTask()">Sauvegarder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECT MODAL -->
+  <div id="project-modal" class="modal-overlay hidden" onclick="closeModalOnOverlay(event, 'project-modal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Nouveau projet</h2>
+        <button class="modal-close" onclick="closeModal('project-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Icône du projet</label>
+          <div class="icon-picker" id="icon-picker">
+            <span class="icon-opt selected" onclick="selectIcon(this)">🎮</span>
+            <span class="icon-opt" onclick="selectIcon(this)">⚔️</span>
+            <span class="icon-opt" onclick="selectIcon(this)">🏰</span>
+            <span class="icon-opt" onclick="selectIcon(this)">🗺️</span>
+            <span class="icon-opt" onclick="selectIcon(this)">🔨</span>
+            <span class="icon-opt" onclick="selectIcon(this)">💎</span>
+            <span class="icon-opt" onclick="selectIcon(this)">🌍</span>
+            <span class="icon-opt" onclick="selectIcon(this)">🏆</span>
+            <span class="icon-opt" onclick="selectIcon(this)">⚡</span>
+            <span class="icon-opt" onclick="selectIcon(this)">🎯</span>
+            <span class="icon-opt" onclick="selectIcon(this)">🛡️</span>
+            <span class="icon-opt" onclick="selectIcon(this)">🌟</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Nom du projet</label>
+          <input type="text" id="project-name" placeholder="Ex: Développement serveur 1.20">
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="project-description" placeholder="Description du projet..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Couleur</label>
+          <div class="color-picker">
+            <input type="color" id="project-color" value="#7C3AED">
+            <div class="color-presets">
+              <span class="color-preset" style="background:#7C3AED" onclick="setProjectColor('#7C3AED')"></span>
+              <span class="color-preset" style="background:#2563EB" onclick="setProjectColor('#2563EB')"></span>
+              <span class="color-preset" style="background:#DC2626" onclick="setProjectColor('#DC2626')"></span>
+              <span class="color-preset" style="background:#D97706" onclick="setProjectColor('#D97706')"></span>
+              <span class="color-preset" style="background:#16A34A" onclick="setProjectColor('#16A34A')"></span>
+              <span class="color-preset" style="background:#0891B2" onclick="setProjectColor('#0891B2')"></span>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Webhook Discord</label>
+          <input type="url" id="project-webhook" placeholder="https://discord.com/api/webhooks/...">
+          <small>Les modifications de tâches seront envoyées sur Discord.</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('project-modal')">Annuler</button>
+        <button class="btn-primary" onclick="saveProject()">Créer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECT SETTINGS MODAL -->
+  <div id="project-settings-modal" class="modal-overlay hidden" onclick="closeModalOnOverlay(event, 'project-settings-modal')">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Paramètres du projet</h2>
+        <button class="modal-close" onclick="closeModal('project-settings-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Nom du projet</label>
+          <input type="text" id="ps-name">
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="ps-description"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Webhook Discord</label>
+          <input type="url" id="ps-webhook" placeholder="https://discord.com/api/webhooks/...">
+          <small>Laissez vide pour désactiver les notifications Discord.</small>
+        </div>
+        <div class="danger-zone">
+          <h4>Zone de danger</h4>
+          <button class="btn-danger" onclick="deleteProject()">🗑️ Supprimer le projet</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('project-settings-modal')">Annuler</button>
+        <button class="btn-primary" onclick="updateProject()">Sauvegarder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
