@@ -30,17 +30,29 @@ window.addEventListener('DOMContentLoaded', async () => {
     try {
       currentUser = await API.me();
       initApp();
+      return;
     } catch {
       localStorage.removeItem('rbmc_token');
-      showAuthScreen();
     }
+  }
+  // Check if first launch
+  const { needsSetup } = await API.setupStatus();
+  if (needsSetup) {
+    showSetupScreen();
   } else {
     showAuthScreen();
   }
 });
 
+function showSetupScreen() {
+  document.getElementById('setup-screen').classList.remove('hidden');
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('app').classList.add('hidden');
+}
+
 function showAuthScreen() {
   document.getElementById('auth-screen').classList.remove('hidden');
+  document.getElementById('setup-screen').classList.add('hidden');
   document.getElementById('app').classList.add('hidden');
 }
 
@@ -92,12 +104,22 @@ function initSocket() {
 }
 
 /* ===== AUTH ===== */
-function switchAuthTab(tab) {
-  document.querySelectorAll('.auth-tab').forEach((el, i) => {
-    el.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'));
-  });
-  document.getElementById('login-form').classList.toggle('hidden', tab !== 'login');
-  document.getElementById('register-form').classList.toggle('hidden', tab !== 'register');
+async function handleSetup(e) {
+  e.preventDefault();
+  const username = document.getElementById('setup-username').value;
+  const email = document.getElementById('setup-email').value;
+  const password = document.getElementById('setup-password').value;
+  const errEl = document.getElementById('setup-error');
+  errEl.textContent = '';
+  try {
+    const res = await API.setup(username, email, password);
+    localStorage.setItem('rbmc_token', res.token);
+    currentUser = res.user;
+    document.getElementById('setup-screen').classList.add('hidden');
+    initApp();
+  } catch (err) {
+    errEl.textContent = err.message;
+  }
 }
 
 async function handleLogin(e) {
@@ -105,26 +127,12 @@ async function handleLogin(e) {
   const email = document.getElementById('login-email').value;
   const password = document.getElementById('login-password').value;
   const errEl = document.getElementById('login-error');
+  errEl.textContent = '';
   try {
     const res = await API.login(email, password);
     localStorage.setItem('rbmc_token', res.token);
     currentUser = res.user;
-    initApp();
-  } catch (err) {
-    errEl.textContent = err.message;
-  }
-}
-
-async function handleRegister(e) {
-  e.preventDefault();
-  const username = document.getElementById('reg-username').value;
-  const email = document.getElementById('reg-email').value;
-  const password = document.getElementById('reg-password').value;
-  const errEl = document.getElementById('register-error');
-  try {
-    const res = await API.register(username, email, password);
-    localStorage.setItem('rbmc_token', res.token);
-    currentUser = res.user;
+    document.getElementById('auth-screen').classList.add('hidden');
     initApp();
   } catch (err) {
     errEl.textContent = err.message;

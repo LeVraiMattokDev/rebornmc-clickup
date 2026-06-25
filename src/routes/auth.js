@@ -8,7 +8,19 @@ const authMiddleware = require('../middleware/auth');
 
 const COLORS = ['#7C3AED', '#2563EB', '#DC2626', '#D97706', '#16A34A', '#0891B2', '#DB2777'];
 
-router.post('/register', (req, res) => {
+// Indique si le setup initial est nécessaire (aucun utilisateur)
+router.get('/setup-status', (req, res) => {
+  const count = db.prepare('SELECT COUNT(*) as n FROM users').get();
+  res.json({ needsSetup: count.n === 0 });
+});
+
+// Création du compte administrateur initial — bloqué si un utilisateur existe déjà
+router.post('/setup', (req, res) => {
+  const count = db.prepare('SELECT COUNT(*) as n FROM users').get();
+  if (count.n > 0) {
+    return res.status(403).json({ error: 'Configuration déjà effectuée' });
+  }
+
   const { username, email, password } = req.body;
   if (!username || !email || !password) {
     return res.status(400).json({ error: 'Tous les champs sont requis' });
@@ -17,19 +29,15 @@ router.post('/register', (req, res) => {
     return res.status(400).json({ error: 'Le mot de passe doit faire au moins 6 caractères' });
   }
 
-  const existing = db.prepare('SELECT id FROM users WHERE email = ? OR username = ?').get(email, username);
-  if (existing) {
-    return res.status(409).json({ error: 'Email ou nom d\'utilisateur déjà utilisé' });
-  }
-
   const hashedPassword = bcrypt.hashSync(password, 10);
   const id = uuidv4();
-  const color = COLORS[Math.floor(Math.random() * COLORS.length)];
 
-  db.prepare('INSERT INTO users (id, username, email, password, color) VALUES (?, ?, ?, ?, ?)').run(id, username, email, hashedPassword, color);
+  db.prepare('INSERT INTO users (id, username, email, password, color, role) VALUES (?, ?, ?, ?, ?, ?)').run(
+    id, username, email, hashedPassword, '#7C3AED', 'admin'
+  );
 
   const token = jwt.sign({ id, username, email }, process.env.JWT_SECRET || 'rebornmc_secret_key', { expiresIn: '30d' });
-  res.json({ token, user: { id, username, email, color } });
+  res.json({ token, user: { id, username, email, color: '#7C3AED', role: 'admin' } });
 });
 
 router.post('/login', (req, res) => {

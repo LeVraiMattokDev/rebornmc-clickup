@@ -47,6 +47,9 @@ html, body { height: 100%; font-family: 'Segoe UI', system-ui, -apple-system, sa
 .logo-icon { font-size: 36px; }
 .logo-text { font-size: 24px; font-weight: 800; color: var(--text); }
 .logo-sub { font-size: 14px; color: var(--accent); font-weight: 600; background: var(--accent-light); padding: 2px 8px; border-radius: 4px; }
+.setup-intro { text-align: center; margin-bottom: 24px; }
+.setup-intro h2 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+.setup-intro p { font-size: 13px; color: var(--text-2); line-height: 1.5; }
 .auth-tabs { display: flex; background: var(--bg-3); border-radius: var(--radius); padding: 4px; margin-bottom: 24px; }
 .auth-tab { flex: 1; padding: 8px; background: none; border: none; color: var(--text-2); cursor: pointer; border-radius: 6px; font-size: 14px; transition: var(--transition); }
 .auth-tab.active { background: var(--accent); color: #fff; font-weight: 600; }

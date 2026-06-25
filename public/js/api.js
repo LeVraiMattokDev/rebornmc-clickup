@@ -22,8 +22,9 @@ const API = (() => {
 
   return {
     // Auth
+    setupStatus: () => request('GET', '/auth/setup-status'),
+    setup: (username, email, password) => request('POST', '/auth/setup', { username, email, password }),
     login: (email, password) => request('POST', '/auth/login', { email, password }),
-    register: (username, email, password) => request('POST', '/auth/register', { username, email, password }),
     me: () => request('GET', '/auth/me'),
     getUsers: () => request('GET', '/auth/users'),
 
