@@ -37,6 +37,7 @@ const API = (() => {
     getActivity: (projectId) => request('GET', `/projects/${projectId}/activity`),
 
     // Tasks
+    getAssignedTasks: () => request('GET', '/tasks/assigned'),
     getTasks: (projectId, filters = {}) => {
       const qs = new URLSearchParams(filters).toString();
       return request('GET', `/tasks/project/${projectId}${qs ? '?' + qs : ''}`);

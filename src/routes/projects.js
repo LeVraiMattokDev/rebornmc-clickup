@@ -9,7 +9,8 @@ router.use(authMiddleware);
 router.get('/', (req, res) => {
   const projects = db.prepare(`
     SELECT p.*, u.username as owner_name,
-      (SELECT COUNT(*) FROM tasks WHERE project_id = p.id) as task_count
+      (SELECT COUNT(*) FROM tasks WHERE project_id = p.id) as task_count,
+      (SELECT COUNT(*) FROM tasks WHERE project_id = p.id AND status = 'done') as done_count
     FROM projects p
     LEFT JOIN users u ON p.owner_id = u.id
     WHERE p.owner_id = ?

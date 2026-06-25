@@ -1,377 +1,544 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html class="dark" lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RebornMC Tasks</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
-  <link rel="stylesheet" href="/css/style.css">
-  <script src="/socket.io/socket.io.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RebornMC Tasks</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "surface-container-highest": "#2d3449", "on-error": "#690005",
+        "surface-container": "#171f33", "on-primary": "#3c0091",
+        "secondary": "#c4c1fb", "surface": "#0b1326",
+        "outline-variant": "#494454", "primary-fixed-dim": "#d0bcff",
+        "on-background": "#dae2fd", "surface-container-high": "#222a3d",
+        "primary": "#d0bcff", "error": "#ffb4ab", "background": "#0b1326",
+        "on-secondary": "#2d2a5b", "primary-container": "#a078ff",
+        "outline": "#958ea0", "primary-fixed": "#e9ddff",
+        "on-surface": "#dae2fd", "surface-variant": "#2d3449",
+        "error-container": "#93000a", "on-surface-variant": "#cbc3d7",
+        "secondary-container": "#444173", "surface-container-low": "#131b2e",
+        "tertiary-container": "#ca801e", "surface-bright": "#31394d",
+        "tertiary": "#ffb869", "surface-container-lowest": "#060e20",
+      },
+      borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "1rem" },
+      spacing: { sm: "8px", md: "16px", lg: "24px", xl: "40px", "2xl": "64px", margin: "32px", gutter: "24px", xs: "4px" },
+      fontFamily: { sans: ["Geist", "system-ui", "sans-serif"] },
+      fontSize: {
+        "headline-lg": ["32px", { lineHeight: "40px", fontWeight: "600" }],
+        "headline-md": ["24px", { lineHeight: "32px", fontWeight: "600" }],
+        "headline-sm": ["20px", { lineHeight: "28px", fontWeight: "600" }],
+        "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+        "body-sm": ["14px", { lineHeight: "20px", fontWeight: "400" }],
+        "label-md": ["14px", { lineHeight: "20px", fontWeight: "500" }],
+        "label-sm": ["12px", { lineHeight: "16px", fontWeight: "500" }],
+        "display": ["40px", { lineHeight: "48px", fontWeight: "700", letterSpacing: "-0.02em" }],
+      }
+    }
+  }
+}
+</script>
 </head>
-<body>
-  <!-- SETUP SCREEN (first launch only) -->
-  <div id="setup-screen" class="auth-screen hidden">
-    <div class="auth-container">
-      <div class="auth-logo">
-        <span class="logo-icon">🎮</span>
-        <span class="logo-text">RebornMC</span>
-        <span class="logo-sub">Tasks</span>
+<body class="bg-background text-on-background font-sans antialiased overflow-x-hidden min-h-screen">
+
+<!-- ===== SETUP SCREEN ===== -->
+<div id="setup-screen" class="hidden fixed inset-0 z-[200] bg-background flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-surface-container-low border border-outline-variant rounded-xl p-8 shadow-2xl">
+    <div class="flex items-center justify-center gap-3 mb-6">
+      <div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center text-xl">🎮</div>
+      <div>
+        <h1 class="text-headline-sm font-bold text-primary">RebornMC</h1>
+        <p class="text-label-sm text-on-surface-variant">Enterprise Tasks</p>
       </div>
-      <div class="setup-intro">
-        <h2>Bienvenue !</h2>
-        <p>Première utilisation — créez votre compte administrateur pour commencer.</p>
-      </div>
-      <form id="setup-form" class="auth-form" onsubmit="handleSetup(event)">
-        <div class="form-group">
-          <label>Nom d'utilisateur</label>
-          <input type="text" id="setup-username" placeholder="Admin" required autofocus>
-        </div>
-        <div class="form-group">
-          <label>Email</label>
-          <input type="email" id="setup-email" placeholder="admin@rebornmc.fr" required>
-        </div>
-        <div class="form-group">
-          <label>Mot de passe</label>
-          <input type="password" id="setup-password" placeholder="•••••••• (min. 6 caractères)" required>
-        </div>
-        <div id="setup-error" class="form-error"></div>
-        <button type="submit" class="btn-primary full-width">Créer le compte administrateur</button>
-      </form>
     </div>
-  </div>
-
-  <!-- AUTH SCREEN (login only) -->
-  <div id="auth-screen" class="auth-screen hidden">
-    <div class="auth-container">
-      <div class="auth-logo">
-        <span class="logo-icon">🎮</span>
-        <span class="logo-text">RebornMC</span>
-        <span class="logo-sub">Tasks</span>
+    <h2 class="text-headline-md font-bold text-on-surface text-center mb-2">Première configuration</h2>
+    <p class="text-body-sm text-on-surface-variant text-center mb-6">Créez votre compte administrateur pour commencer.</p>
+    <form id="setup-form" onsubmit="handleSetup(event)" class="flex flex-col gap-4">
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Nom d'utilisateur</label>
+        <input type="text" id="setup-username" placeholder="Admin" required autofocus
+          class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
       </div>
-      <form id="login-form" class="auth-form" onsubmit="handleLogin(event)">
-        <div class="form-group">
-          <label>Email</label>
-          <input type="email" id="login-email" placeholder="admin@rebornmc.fr" required autofocus>
-        </div>
-        <div class="form-group">
-          <label>Mot de passe</label>
-          <input type="password" id="login-password" placeholder="••••••••" required>
-        </div>
-        <div id="login-error" class="form-error"></div>
-        <button type="submit" class="btn-primary full-width">Se connecter</button>
-      </form>
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Email</label>
+        <input type="email" id="setup-email" placeholder="admin@rebornmc.fr" required
+          class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
+      </div>
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Mot de passe</label>
+        <input type="password" id="setup-password" placeholder="Min. 6 caractères" required
+          class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
+      </div>
+      <div id="setup-error" class="text-error text-label-sm min-h-[16px]"></div>
+      <button type="submit" class="w-full bg-[#8B5CF6] hover:bg-[#7c3aed] text-white font-semibold py-sm rounded-lg flex items-center justify-center gap-sm transition-colors">
+        <span class="material-symbols-outlined text-[18px]">admin_panel_settings</span>
+        Créer le compte administrateur
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ===== AUTH SCREEN ===== -->
+<div id="auth-screen" class="hidden fixed inset-0 z-[200] bg-background flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-surface-container-low border border-outline-variant rounded-xl p-8 shadow-2xl">
+    <div class="flex items-center justify-center gap-3 mb-8">
+      <div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center text-xl">🎮</div>
+      <div>
+        <h1 class="text-headline-sm font-bold text-primary">RebornMC</h1>
+        <p class="text-label-sm text-on-surface-variant">Enterprise Tasks</p>
+      </div>
     </div>
+    <h2 class="text-headline-md font-bold text-on-surface mb-1">Connexion</h2>
+    <p class="text-body-sm text-on-surface-variant mb-6">Bienvenue ! Connectez-vous pour continuer.</p>
+    <form id="login-form" onsubmit="handleLogin(event)" class="flex flex-col gap-4">
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Email</label>
+        <input type="email" id="login-email" placeholder="admin@rebornmc.fr" required autofocus
+          class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
+      </div>
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Mot de passe</label>
+        <input type="password" id="login-password" placeholder="••••••••" required
+          class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors">
+      </div>
+      <div id="login-error" class="text-error text-label-sm min-h-[16px]"></div>
+      <button type="submit" class="w-full bg-[#8B5CF6] hover:bg-[#7c3aed] text-white font-semibold py-sm rounded-lg flex items-center justify-center gap-sm transition-colors">
+        <span class="material-symbols-outlined text-[18px]">login</span>
+        Se connecter
+      </button>
+    </form>
   </div>
+</div>
 
-  <!-- MAIN APP -->
-  <div id="app" class="app hidden">
-    <!-- SIDEBAR -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-header">
-        <div class="workspace-logo">
-          <span>🎮</span>
-        </div>
-        <div class="workspace-name">
-          <span class="ws-title">RebornMC</span>
-          <span class="ws-subtitle">Tasks</span>
-        </div>
-        <button class="sidebar-collapse-btn" onclick="toggleSidebar()">‹</button>
-      </div>
+<!-- ===== APP ===== -->
+<div id="app" class="hidden flex min-h-screen">
 
-      <nav class="sidebar-nav">
-        <div class="nav-section">
-          <a class="nav-item active" onclick="showView('home')" href="#">
-            <span class="nav-icon">🏠</span><span class="nav-label">Accueil</span>
-          </a>
-          <a class="nav-item" onclick="showView('inbox')" href="#">
-            <span class="nav-icon">📥</span><span class="nav-label">Boîte de réception</span>
-          </a>
-        </div>
-
-        <div class="nav-section">
-          <div class="nav-section-title">
-            <span>Projets</span>
-            <button class="btn-icon" onclick="openProjectModal()" title="Nouveau projet">+</button>
-          </div>
-          <div id="project-list"></div>
-        </div>
-      </nav>
-
-      <div class="sidebar-footer">
-        <div class="user-avatar-wrap" onclick="toggleUserMenu()">
-          <div class="user-avatar" id="sidebar-avatar"></div>
-          <div class="user-info">
-            <span id="sidebar-username" class="user-name"></span>
-            <span class="user-role">Membre</span>
-          </div>
-          <span class="chevron">⌄</span>
-        </div>
-        <div class="user-menu hidden" id="user-menu">
-          <a href="#" onclick="showView('settings')">⚙️ Paramètres</a>
-          <a href="#" onclick="logout()">🚪 Déconnexion</a>
+  <!-- SIDEBAR -->
+  <nav class="hidden md:flex flex-col h-screen w-64 fixed left-0 top-0 py-lg bg-surface-container-low border-r border-outline-variant z-40">
+    <!-- Logo + New Project -->
+    <div class="px-lg mb-xl">
+      <div class="flex items-center gap-md mb-lg">
+        <div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center shrink-0 text-xl">🎮</div>
+        <div>
+          <h1 class="text-headline-sm font-bold text-primary">RebornMC</h1>
+          <p class="text-label-sm text-on-surface-variant">Enterprise Tasks</p>
         </div>
       </div>
-    </aside>
+      <button onclick="openProjectModal()" class="w-full bg-[#8B5CF6] hover:bg-[#7c3aed] text-white text-label-md font-medium py-sm rounded-lg flex items-center justify-center gap-sm transition-colors">
+        <span class="material-symbols-outlined text-[18px]">add</span>
+        Nouveau projet
+      </button>
+    </div>
 
-    <!-- MAIN CONTENT -->
-    <main class="main-content" id="main-content">
-      <!-- HOME VIEW -->
-      <div id="view-home" class="view">
-        <div class="view-header">
-          <h1>🏠 Tableau de bord</h1>
-        </div>
-        <div class="dashboard-grid">
-          <div class="stats-row" id="stats-row"></div>
-          <div class="recent-activity">
-            <h3>Activité récente</h3>
-            <div id="home-activity"></div>
-          </div>
+    <!-- Main Nav -->
+    <div class="flex-1 overflow-y-auto px-md flex flex-col gap-xs">
+      <a id="nav-dashboard" class="nav-item flex items-center gap-md px-md py-sm rounded-lg text-label-md transition-all cursor-pointer" onclick="showView('dashboard')">
+        <span class="material-symbols-outlined">dashboard</span> Dashboard
+      </a>
+      <a id="nav-kanban" class="nav-item flex items-center gap-md px-md py-sm rounded-lg text-label-md transition-all cursor-pointer" onclick="showView('kanban')">
+        <span class="material-symbols-outlined">view_kanban</span> Kanban Board
+      </a>
+      <a id="nav-projects" class="nav-item flex items-center gap-md px-md py-sm rounded-lg text-label-md transition-all cursor-pointer" onclick="showView('projects')">
+        <span class="material-symbols-outlined">folder</span> Projets
+      </a>
+      <a id="nav-team" class="nav-item flex items-center gap-md px-md py-sm rounded-lg text-label-md transition-all cursor-pointer" onclick="showView('team')">
+        <span class="material-symbols-outlined">group</span> Équipe
+      </a>
+
+      <!-- Project sub-list -->
+      <div class="mt-4">
+        <p class="text-label-sm text-on-surface-variant uppercase tracking-wider px-md mb-sm">Mes projets</p>
+        <div id="sidebar-project-list" class="flex flex-col gap-xs"></div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="mt-auto px-md pt-md border-t border-outline-variant flex flex-col gap-xs">
+      <a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-label-md transition-all cursor-pointer" onclick="showView('settings')">
+        <span class="material-symbols-outlined">settings</span> Paramètres
+      </a>
+      <a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-label-md transition-all cursor-pointer" onclick="logout()">
+        <span class="material-symbols-outlined">logout</span> Déconnexion
+      </a>
+      <div class="flex items-center gap-md px-md py-sm mt-xs">
+        <div id="sidebar-user-avatar" class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0"></div>
+        <div class="overflow-hidden">
+          <p id="sidebar-username" class="text-label-md text-on-surface truncate"></p>
+          <p class="text-label-sm text-on-surface-variant">Membre</p>
         </div>
       </div>
+    </div>
+  </nav>
 
-      <!-- PROJECT VIEW -->
-      <div id="view-project" class="view hidden">
-        <div class="view-header">
-          <div class="project-header-info">
-            <span id="project-icon" class="project-icon-big"></span>
-            <h1 id="project-title"></h1>
-          </div>
-          <div class="view-controls">
-            <div class="view-toggle">
-              <button class="view-btn active" onclick="setProjectView('board')" id="btn-board">
-                ▦ Tableau
-              </button>
-              <button class="view-btn" onclick="setProjectView('list')" id="btn-list">
-                ☰ Liste
+  <!-- MAIN WRAPPER -->
+  <div class="flex-1 flex flex-col md:ml-64 min-h-screen bg-background">
+
+    <!-- TOP HEADER -->
+    <header class="flex justify-between items-center px-margin w-full sticky top-0 z-50 bg-surface border-b border-outline-variant h-16 shrink-0">
+      <div class="flex items-center gap-md flex-1">
+        <h1 class="md:hidden text-headline-md font-bold text-primary">RebornMC</h1>
+        <div class="hidden sm:flex items-center bg-surface-container-high rounded-full px-md py-sm w-64 border border-outline-variant transition-all focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+          <span class="material-symbols-outlined text-on-surface-variant mr-sm text-[18px]">search</span>
+          <input id="global-search" type="text" placeholder="Rechercher..." oninput="onGlobalSearch()"
+            class="bg-transparent border-none text-on-surface text-body-sm focus:ring-0 p-0 w-full placeholder-on-surface-variant outline-none">
+        </div>
+      </div>
+      <div class="flex items-center gap-sm">
+        <button class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-colors">
+          <span class="material-symbols-outlined">notifications</span>
+        </button>
+        <div id="topbar-avatar" onclick="logout()" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white cursor-pointer ml-sm border border-outline-variant" title="Déconnexion"></div>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main class="flex-1 overflow-hidden flex flex-col">
+
+      <!-- ── DASHBOARD ── -->
+      <div id="view-dashboard" class="main-view flex-1 overflow-y-auto p-margin max-w-[1440px] mx-auto w-full">
+        <div class="mb-xl">
+          <h2 class="text-display text-on-surface mb-xs">Dashboard</h2>
+          <p class="text-body-md text-on-surface-variant">Bienvenue — voici ce qui se passe sur vos projets.</p>
+        </div>
+        <!-- Metric cards -->
+        <div id="dashboard-metrics" class="grid grid-cols-1 md:grid-cols-3 gap-gutter mb-xl"></div>
+        <!-- Bento grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+          <!-- Task table -->
+          <div class="lg:col-span-8 bg-[#0F172A] border border-[#1E293B] rounded-xl flex flex-col">
+            <div class="p-lg border-b border-[#1E293B] flex items-center justify-between">
+              <h3 class="text-headline-sm font-bold text-on-surface">Mes tâches assignées</h3>
+              <button onclick="showView('kanban')" class="text-label-md text-primary hover:text-primary-fixed-dim transition-colors flex items-center gap-xs">
+                Voir tout <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
               </button>
             </div>
-            <div class="filter-bar">
-              <input type="text" id="search-tasks" placeholder="🔍 Rechercher..." oninput="filterTasks()" class="search-input">
-              <select id="filter-priority" onchange="filterTasks()" class="filter-select">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-surface-container-low border-b border-[#1E293B]">
+                    <th class="py-md px-lg text-label-sm text-on-surface-variant uppercase tracking-wider">Tâche</th>
+                    <th class="py-md px-lg text-label-sm text-on-surface-variant uppercase tracking-wider">Projet</th>
+                    <th class="py-md px-lg text-label-sm text-on-surface-variant uppercase tracking-wider">Statut</th>
+                    <th class="py-md px-lg text-label-sm text-on-surface-variant uppercase tracking-wider text-right">Échéance</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-task-table" class="divide-y divide-[#1E293B]"></tbody>
+              </table>
+            </div>
+          </div>
+          <!-- Activity -->
+          <div class="lg:col-span-4 bg-[#0F172A] border border-[#1E293B] rounded-xl flex flex-col">
+            <div class="p-lg border-b border-[#1E293B]">
+              <h3 class="text-headline-sm font-bold text-on-surface">Activité récente</h3>
+            </div>
+            <div class="p-lg flex-1 overflow-y-auto">
+              <div id="dashboard-activity" class="relative pl-sm before:absolute before:inset-0 before:ml-[15px] before:h-full before:w-0.5 before:bg-[#1E293B]"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── KANBAN ── -->
+      <div id="view-kanban" class="main-view hidden flex-1 flex flex-col overflow-hidden">
+        <!-- Project header -->
+        <div class="px-margin py-lg border-b border-outline-variant bg-surface shrink-0">
+          <div class="flex items-center gap-sm mb-xs text-on-surface-variant text-label-sm">
+            <span class="cursor-pointer hover:text-on-surface" onclick="showView('projects')">Projets</span>
+            <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+            <span id="kanban-project-name" class="text-on-surface"></span>
+          </div>
+          <div class="flex justify-between items-end gap-md flex-wrap">
+            <h1 id="kanban-project-title" class="text-headline-md md:text-headline-lg font-semibold text-on-surface"></h1>
+            <div class="flex items-center gap-sm flex-wrap">
+              <!-- View toggle -->
+              <div class="flex bg-surface-container-high rounded-lg p-1">
+                <button id="btn-board" onclick="setProjectView('board')" class="flex items-center gap-xs px-md py-xs rounded text-label-md transition-all">
+                  <span class="material-symbols-outlined text-[18px]">view_kanban</span> Tableau
+                </button>
+                <button id="btn-list" onclick="setProjectView('list')" class="flex items-center gap-xs px-md py-xs rounded text-label-md transition-all">
+                  <span class="material-symbols-outlined text-[18px]">view_list</span> Liste
+                </button>
+              </div>
+              <!-- Filters -->
+              <input type="text" id="search-tasks" placeholder="Rechercher..." oninput="filterTasks()"
+                class="bg-surface-container-high border border-outline-variant rounded-lg px-md py-xs text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary w-40 transition-colors">
+              <select id="filter-priority" onchange="filterTasks()"
+                class="bg-surface-container-high border border-outline-variant rounded-lg px-md py-xs text-body-sm text-on-surface focus:outline-none focus:border-primary transition-colors cursor-pointer">
                 <option value="">Priorité</option>
                 <option value="urgent">🔴 Urgent</option>
                 <option value="high">🟠 Haute</option>
                 <option value="medium">🟡 Moyenne</option>
                 <option value="low">🔵 Basse</option>
               </select>
-              <select id="filter-assignee" onchange="filterTasks()" class="filter-select">
+              <select id="filter-assignee" onchange="filterTasks()"
+                class="bg-surface-container-high border border-outline-variant rounded-lg px-md py-xs text-body-sm text-on-surface focus:outline-none focus:border-primary transition-colors cursor-pointer">
                 <option value="">Assigné</option>
               </select>
+              <button onclick="openProjectSettingsModal()" class="w-9 h-9 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high rounded-lg transition-colors">
+                <span class="material-symbols-outlined text-[20px]">settings</span>
+              </button>
+              <button onclick="openTaskModal()" class="bg-[#8B5CF6] hover:bg-[#7c3aed] text-white text-label-md font-medium px-md py-xs rounded-lg flex items-center gap-xs transition-colors">
+                <span class="material-symbols-outlined text-[18px]">add</span> Tâche
+              </button>
             </div>
-            <button class="btn-primary" onclick="openTaskModal()">+ Tâche</button>
-            <button class="btn-icon" onclick="openProjectSettingsModal()" title="Paramètres du projet">⚙️</button>
           </div>
         </div>
-
-        <!-- BOARD VIEW -->
-        <div id="board-view" class="board-container">
-          <div class="board-columns" id="board-columns"></div>
+        <!-- Board view -->
+        <div id="board-view" class="flex-1 overflow-hidden">
+          <div id="board-columns" class="flex gap-gutter h-full overflow-x-auto p-margin items-start"></div>
         </div>
-
-        <!-- LIST VIEW -->
-        <div id="list-view" class="list-container hidden">
-          <div class="list-header-row">
-            <span class="col-title">Titre</span>
-            <span class="col-status">Statut</span>
-            <span class="col-priority">Priorité</span>
-            <span class="col-assignee">Assigné</span>
-            <span class="col-due">Échéance</span>
+        <!-- List view -->
+        <div id="list-view" class="hidden flex-1 overflow-auto">
+          <div class="sticky top-0 z-10 grid grid-cols-[1fr_140px_120px_140px_110px] bg-surface-container-low border-b border-outline-variant px-margin py-sm">
+            <span class="text-label-sm text-on-surface-variant uppercase tracking-wider">Titre</span>
+            <span class="text-label-sm text-on-surface-variant uppercase tracking-wider">Statut</span>
+            <span class="text-label-sm text-on-surface-variant uppercase tracking-wider">Priorité</span>
+            <span class="text-label-sm text-on-surface-variant uppercase tracking-wider">Assigné</span>
+            <span class="text-label-sm text-on-surface-variant uppercase tracking-wider">Échéance</span>
           </div>
           <div id="task-list-rows"></div>
         </div>
       </div>
 
-      <!-- SETTINGS VIEW -->
-      <div id="view-settings" class="view hidden">
-        <div class="view-header">
-          <h1>⚙️ Paramètres</h1>
-        </div>
-        <div class="settings-content">
-          <div class="settings-section">
-            <h3>Webhook Discord global</h3>
-            <p class="settings-desc">URL du webhook Discord pour les notifications par défaut.</p>
-            <div class="form-group">
-              <input type="url" id="global-webhook" placeholder="https://discord.com/api/webhooks/...">
-            </div>
-            <button class="btn-primary" onclick="saveGlobalWebhook()">Sauvegarder</button>
+      <!-- ── PROJECTS ── -->
+      <div id="view-projects" class="main-view hidden flex-1 overflow-y-auto p-margin max-w-[1440px] mx-auto w-full">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-md mb-lg">
+          <div>
+            <h2 class="text-headline-lg font-bold text-on-surface tracking-tight">Projets actifs</h2>
+            <p class="text-body-md text-on-surface-variant mt-xs">Gérez et suivez vos initiatives en cours.</p>
           </div>
-          <div class="settings-section">
-            <h3>Compte</h3>
-            <p class="settings-desc" id="settings-user-info"></p>
+          <button onclick="openProjectModal()" class="bg-[#8B5CF6] hover:bg-[#7c3aed] text-white text-label-md font-medium px-lg py-sm rounded-lg flex items-center gap-sm transition-colors self-start">
+            <span class="material-symbols-outlined text-[18px]">add</span> Nouveau projet
+          </button>
+        </div>
+        <div id="projects-grid" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-gutter"></div>
+      </div>
+
+      <!-- ── TEAM ── -->
+      <div id="view-team" class="main-view hidden flex-1 overflow-y-auto">
+        <div class="px-margin py-lg border-b border-outline-variant bg-surface">
+          <h2 class="text-headline-lg font-bold text-on-surface tracking-tight mb-xs">Annuaire de l'équipe</h2>
+          <p class="text-body-md text-on-surface-variant">Membres et collaborateurs du projet.</p>
+        </div>
+        <div id="team-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg p-margin max-w-[1440px] mx-auto"></div>
+      </div>
+
+      <!-- ── SETTINGS ── -->
+      <div id="view-settings" class="main-view hidden flex-1 overflow-y-auto p-margin max-w-[800px]">
+        <h2 class="text-headline-lg font-bold text-on-surface mb-xl">Paramètres</h2>
+        <div class="flex flex-col gap-lg">
+          <div class="bg-surface-container-low border border-outline-variant rounded-xl p-lg">
+            <h3 class="text-headline-sm font-semibold text-on-surface mb-xs">Compte</h3>
+            <p id="settings-user-info" class="text-body-sm text-on-surface-variant"></p>
+          </div>
+          <div class="bg-surface-container-low border border-outline-variant rounded-xl p-lg">
+            <h3 class="text-headline-sm font-semibold text-on-surface mb-xs">Webhook Discord global</h3>
+            <p class="text-body-sm text-on-surface-variant mb-md">Remplacé par les webhooks par projet si configurés.</p>
+            <input type="url" id="global-webhook" placeholder="https://discord.com/api/webhooks/..."
+              class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary mb-md transition-colors">
+            <button onclick="saveGlobalWebhook()" class="bg-[#8B5CF6] hover:bg-[#7c3aed] text-white text-label-md px-lg py-sm rounded-lg transition-colors">
+              Sauvegarder
+            </button>
           </div>
         </div>
       </div>
+
     </main>
   </div>
+</div>
 
-  <!-- TASK MODAL -->
-  <div id="task-modal" class="modal-overlay hidden" onclick="closeModalOnOverlay(event, 'task-modal')">
-    <div class="modal task-modal-inner">
-      <div class="modal-header" id="task-modal-cover">
-        <h2 id="task-modal-title-display">Nouvelle tâche</h2>
-        <button class="modal-close" onclick="closeModal('task-modal')">✕</button>
-      </div>
-      <div class="modal-body task-modal-body">
-        <div class="task-main-col">
-          <input type="text" id="task-title-input" class="task-title-input" placeholder="Nom de la tâche..." required>
-          <div class="task-meta-row">
-            <div class="meta-item">
-              <label>Statut</label>
-              <select id="task-status">
-                <option value="todo">📋 À faire</option>
-                <option value="in_progress">⚡ En cours</option>
-                <option value="in_review">🔍 En révision</option>
-                <option value="done">✅ Terminé</option>
-              </select>
-            </div>
-            <div class="meta-item">
-              <label>Priorité</label>
-              <select id="task-priority">
-                <option value="low">🔵 Basse</option>
-                <option value="medium" selected>🟡 Moyenne</option>
-                <option value="high">🟠 Haute</option>
-                <option value="urgent">🔴 Urgent</option>
-              </select>
-            </div>
-            <div class="meta-item">
-              <label>Assigné à</label>
-              <select id="task-assignee">
-                <option value="">Non assigné</option>
-              </select>
-            </div>
-            <div class="meta-item">
-              <label>Échéance</label>
-              <input type="date" id="task-due-date">
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Description</label>
-            <textarea id="task-description" class="task-desc" placeholder="Décrivez la tâche..."></textarea>
-          </div>
-          <div class="form-group">
-            <label>Tags</label>
-            <div class="tags-input-container">
-              <div id="tags-display" class="tags-display"></div>
-              <input type="text" id="tags-input" class="tags-input-field" placeholder="Ajouter un tag..." onkeydown="handleTagInput(event)">
-            </div>
-          </div>
-
-          <!-- Comments section (edit mode) -->
-          <div id="comments-section" class="comments-section hidden">
-            <h4>Commentaires</h4>
-            <div id="comments-list"></div>
-            <div class="add-comment">
-              <div class="comment-avatar" id="comment-avatar"></div>
-              <input type="text" id="comment-input" placeholder="Ajouter un commentaire..." onkeydown="handleCommentSubmit(event)">
-              <button class="btn-primary sm" onclick="submitComment()">Envoyer</button>
-            </div>
-          </div>
+<!-- ===== TASK MODAL ===== -->
+<div id="task-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onclick="closeModalOnOverlay(event,'task-modal')">
+  <div class="bg-surface-container-low border border-outline-variant rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl">
+    <div id="task-modal-cover" class="flex items-center justify-between px-lg py-md border-b border-outline-variant shrink-0">
+      <h2 id="task-modal-heading" class="text-headline-sm font-semibold text-on-surface"></h2>
+      <button onclick="closeModal('task-modal')" class="text-on-surface-variant hover:text-on-surface transition-colors">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-lg flex flex-col gap-md">
+      <input type="text" id="task-title-input" placeholder="Nom de la tâche..."
+        class="w-full bg-transparent border-b-2 border-outline-variant focus:border-primary outline-none text-headline-sm font-semibold text-on-surface placeholder-on-surface-variant py-1 transition-colors">
+      <div class="grid grid-cols-2 gap-md">
+        <div>
+          <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Statut</label>
+          <select id="task-status" class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface focus:outline-none focus:border-primary transition-colors">
+            <option value="todo">📋 À faire</option>
+            <option value="in_progress">⚡ En cours</option>
+            <option value="in_review">🔍 En révision</option>
+            <option value="done">✅ Terminé</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Priorité</label>
+          <select id="task-priority" class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface focus:outline-none focus:border-primary transition-colors">
+            <option value="low">🔵 Basse</option>
+            <option value="medium" selected>🟡 Moyenne</option>
+            <option value="high">🟠 Haute</option>
+            <option value="urgent">🔴 Urgent</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Assigné à</label>
+          <select id="task-assignee" class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface focus:outline-none focus:border-primary transition-colors">
+            <option value="">Non assigné</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Échéance</label>
+          <input type="date" id="task-due-date"
+            class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface focus:outline-none focus:border-primary transition-colors">
         </div>
       </div>
-      <div class="modal-footer">
-        <button class="btn-secondary" onclick="closeModal('task-modal')">Annuler</button>
-        <button class="btn-primary" onclick="saveTask()">Sauvegarder</button>
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Description</label>
+        <textarea id="task-description" rows="3" placeholder="Décrivez la tâche..."
+          class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary resize-none transition-colors"></textarea>
+      </div>
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Tags</label>
+        <div class="flex flex-wrap gap-2 bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm min-h-[42px] focus-within:border-primary transition-colors">
+          <div id="tags-display" class="flex flex-wrap gap-1 items-center"></div>
+          <input type="text" id="tags-input" placeholder="Ajouter un tag..." onkeydown="handleTagInput(event)"
+            class="bg-transparent outline-none text-body-sm text-on-surface placeholder-on-surface-variant min-w-[120px] flex-1">
+        </div>
+      </div>
+      <!-- Comments -->
+      <div id="comments-section" class="hidden border-t border-outline-variant pt-md">
+        <h4 class="text-label-md font-semibold text-on-surface mb-md">Commentaires</h4>
+        <div id="comments-list" class="flex flex-col gap-sm mb-md"></div>
+        <div class="flex items-center gap-sm">
+          <div id="comment-avatar" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"></div>
+          <input type="text" id="comment-input" placeholder="Ajouter un commentaire... (Entrée pour envoyer)" onkeydown="handleCommentSubmit(event)"
+            class="flex-1 bg-surface-container-high border border-outline-variant rounded-full px-md py-xs text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary transition-colors">
+          <button onclick="submitComment()" class="bg-[#8B5CF6] hover:bg-[#7c3aed] text-white text-label-sm px-md py-xs rounded-full transition-colors">
+            Envoyer
+          </button>
+        </div>
       </div>
     </div>
-  </div>
-
-  <!-- PROJECT MODAL -->
-  <div id="project-modal" class="modal-overlay hidden" onclick="closeModalOnOverlay(event, 'project-modal')">
-    <div class="modal">
-      <div class="modal-header">
-        <h2>Nouveau projet</h2>
-        <button class="modal-close" onclick="closeModal('project-modal')">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label>Icône du projet</label>
-          <div class="icon-picker" id="icon-picker">
-            <span class="icon-opt selected" onclick="selectIcon(this)">🎮</span>
-            <span class="icon-opt" onclick="selectIcon(this)">⚔️</span>
-            <span class="icon-opt" onclick="selectIcon(this)">🏰</span>
-            <span class="icon-opt" onclick="selectIcon(this)">🗺️</span>
-            <span class="icon-opt" onclick="selectIcon(this)">🔨</span>
-            <span class="icon-opt" onclick="selectIcon(this)">💎</span>
-            <span class="icon-opt" onclick="selectIcon(this)">🌍</span>
-            <span class="icon-opt" onclick="selectIcon(this)">🏆</span>
-            <span class="icon-opt" onclick="selectIcon(this)">⚡</span>
-            <span class="icon-opt" onclick="selectIcon(this)">🎯</span>
-            <span class="icon-opt" onclick="selectIcon(this)">🛡️</span>
-            <span class="icon-opt" onclick="selectIcon(this)">🌟</span>
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Nom du projet</label>
-          <input type="text" id="project-name" placeholder="Ex: Développement serveur 1.20">
-        </div>
-        <div class="form-group">
-          <label>Description</label>
-          <textarea id="project-description" placeholder="Description du projet..."></textarea>
-        </div>
-        <div class="form-group">
-          <label>Couleur</label>
-          <div class="color-picker">
-            <input type="color" id="project-color" value="#7C3AED">
-            <div class="color-presets">
-              <span class="color-preset" style="background:#7C3AED" onclick="setProjectColor('#7C3AED')"></span>
-              <span class="color-preset" style="background:#2563EB" onclick="setProjectColor('#2563EB')"></span>
-              <span class="color-preset" style="background:#DC2626" onclick="setProjectColor('#DC2626')"></span>
-              <span class="color-preset" style="background:#D97706" onclick="setProjectColor('#D97706')"></span>
-              <span class="color-preset" style="background:#16A34A" onclick="setProjectColor('#16A34A')"></span>
-              <span class="color-preset" style="background:#0891B2" onclick="setProjectColor('#0891B2')"></span>
-            </div>
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Webhook Discord</label>
-          <input type="url" id="project-webhook" placeholder="https://discord.com/api/webhooks/...">
-          <small>Les modifications de tâches seront envoyées sur Discord.</small>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-secondary" onclick="closeModal('project-modal')">Annuler</button>
-        <button class="btn-primary" onclick="saveProject()">Créer</button>
-      </div>
+    <div class="px-lg py-md border-t border-outline-variant flex justify-end gap-sm shrink-0">
+      <button onclick="closeModal('task-modal')" class="px-lg py-sm border border-outline-variant rounded-lg text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">
+        Annuler
+      </button>
+      <button onclick="saveTask()" class="px-lg py-sm bg-[#8B5CF6] hover:bg-[#7c3aed] text-white rounded-lg text-label-md font-medium transition-colors">
+        Sauvegarder
+      </button>
     </div>
   </div>
+</div>
 
-  <!-- PROJECT SETTINGS MODAL -->
-  <div id="project-settings-modal" class="modal-overlay hidden" onclick="closeModalOnOverlay(event, 'project-settings-modal')">
-    <div class="modal">
-      <div class="modal-header">
-        <h2>Paramètres du projet</h2>
-        <button class="modal-close" onclick="closeModal('project-settings-modal')">✕</button>
+<!-- ===== PROJECT MODAL ===== -->
+<div id="project-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onclick="closeModalOnOverlay(event,'project-modal')">
+  <div class="bg-surface-container-low border border-outline-variant rounded-xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl">
+    <div class="flex items-center justify-between px-lg py-md border-b border-outline-variant shrink-0">
+      <h2 class="text-headline-sm font-semibold text-on-surface">Nouveau projet</h2>
+      <button onclick="closeModal('project-modal')" class="text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-lg flex flex-col gap-md">
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Icône</label>
+        <div id="icon-picker" class="flex flex-wrap gap-2">
+          <span class="icon-opt selected text-2xl p-2 rounded-lg border-2 border-primary bg-primary/10 cursor-pointer" onclick="selectIcon(this)">🎮</span>
+          <span class="icon-opt text-2xl p-2 rounded-lg border-2 border-transparent hover:border-primary/50 cursor-pointer" onclick="selectIcon(this)">⚔️</span>
+          <span class="icon-opt text-2xl p-2 rounded-lg border-2 border-transparent hover:border-primary/50 cursor-pointer" onclick="selectIcon(this)">🏰</span>
+          <span class="icon-opt text-2xl p-2 rounded-lg border-2 border-transparent hover:border-primary/50 cursor-pointer" onclick="selectIcon(this)">🗺️</span>
+          <span class="icon-opt text-2xl p-2 rounded-lg border-2 border-transparent hover:border-primary/50 cursor-pointer" onclick="selectIcon(this)">🔨</span>
+          <span class="icon-opt text-2xl p-2 rounded-lg border-2 border-transparent hover:border-primary/50 cursor-pointer" onclick="selectIcon(this)">💎</span>
+          <span class="icon-opt text-2xl p-2 rounded-lg border-2 border-transparent hover:border-primary/50 cursor-pointer" onclick="selectIcon(this)">🌍</span>
+          <span class="icon-opt text-2xl p-2 rounded-lg border-2 border-transparent hover:border-primary/50 cursor-pointer" onclick="selectIcon(this)">🏆</span>
+          <span class="icon-opt text-2xl p-2 rounded-lg border-2 border-transparent hover:border-primary/50 cursor-pointer" onclick="selectIcon(this)">⚡</span>
+          <span class="icon-opt text-2xl p-2 rounded-lg border-2 border-transparent hover:border-primary/50 cursor-pointer" onclick="selectIcon(this)">🎯</span>
+          <span class="icon-opt text-2xl p-2 rounded-lg border-2 border-transparent hover:border-primary/50 cursor-pointer" onclick="selectIcon(this)">🛡️</span>
+          <span class="icon-opt text-2xl p-2 rounded-lg border-2 border-transparent hover:border-primary/50 cursor-pointer" onclick="selectIcon(this)">🌟</span>
+        </div>
       </div>
-      <div class="modal-body">
-        <div class="form-group">
-          <label>Nom du projet</label>
-          <input type="text" id="ps-name">
-        </div>
-        <div class="form-group">
-          <label>Description</label>
-          <textarea id="ps-description"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Webhook Discord</label>
-          <input type="url" id="ps-webhook" placeholder="https://discord.com/api/webhooks/...">
-          <small>Laissez vide pour désactiver les notifications Discord.</small>
-        </div>
-        <div class="danger-zone">
-          <h4>Zone de danger</h4>
-          <button class="btn-danger" onclick="deleteProject()">🗑️ Supprimer le projet</button>
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Nom</label>
+        <input type="text" id="project-name" placeholder="Ex: Développement serveur 1.20"
+          class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary transition-colors">
+      </div>
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Description</label>
+        <textarea id="project-description" rows="2" placeholder="Description du projet..."
+          class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary resize-none transition-colors"></textarea>
+      </div>
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-2">Couleur</label>
+        <div class="flex items-center gap-md">
+          <input type="color" id="project-color" value="#7C3AED" class="w-10 h-10 rounded-lg border-2 border-outline-variant cursor-pointer bg-transparent">
+          <div class="flex gap-2">
+            <span class="w-7 h-7 rounded-full cursor-pointer border-2 border-transparent hover:border-white transition-colors" style="background:#7C3AED" onclick="setProjectColor('#7C3AED')"></span>
+            <span class="w-7 h-7 rounded-full cursor-pointer border-2 border-transparent hover:border-white transition-colors" style="background:#2563EB" onclick="setProjectColor('#2563EB')"></span>
+            <span class="w-7 h-7 rounded-full cursor-pointer border-2 border-transparent hover:border-white transition-colors" style="background:#DC2626" onclick="setProjectColor('#DC2626')"></span>
+            <span class="w-7 h-7 rounded-full cursor-pointer border-2 border-transparent hover:border-white transition-colors" style="background:#D97706" onclick="setProjectColor('#D97706')"></span>
+            <span class="w-7 h-7 rounded-full cursor-pointer border-2 border-transparent hover:border-white transition-colors" style="background:#16A34A" onclick="setProjectColor('#16A34A')"></span>
+            <span class="w-7 h-7 rounded-full cursor-pointer border-2 border-transparent hover:border-white transition-colors" style="background:#0891B2" onclick="setProjectColor('#0891B2')"></span>
+          </div>
         </div>
       </div>
-      <div class="modal-footer">
-        <button class="btn-secondary" onclick="closeModal('project-settings-modal')">Annuler</button>
-        <button class="btn-primary" onclick="updateProject()">Sauvegarder</button>
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Webhook Discord</label>
+        <input type="url" id="project-webhook" placeholder="https://discord.com/api/webhooks/..."
+          class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary transition-colors">
+        <p class="text-label-sm text-on-surface-variant mt-1">Les modifications seront envoyées sur Discord.</p>
       </div>
     </div>
+    <div class="px-lg py-md border-t border-outline-variant flex justify-end gap-sm shrink-0">
+      <button onclick="closeModal('project-modal')" class="px-lg py-sm border border-outline-variant rounded-lg text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">Annuler</button>
+      <button onclick="saveProject()" class="px-lg py-sm bg-[#8B5CF6] hover:bg-[#7c3aed] text-white rounded-lg text-label-md font-medium transition-colors">Créer</button>
+    </div>
   </div>
+</div>
 
-  <!-- TOAST CONTAINER -->
-  <div id="toast-container" class="toast-container"></div>
+<!-- ===== PROJECT SETTINGS MODAL ===== -->
+<div id="project-settings-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onclick="closeModalOnOverlay(event,'project-settings-modal')">
+  <div class="bg-surface-container-low border border-outline-variant rounded-xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl">
+    <div class="flex items-center justify-between px-lg py-md border-b border-outline-variant shrink-0">
+      <h2 class="text-headline-sm font-semibold text-on-surface">Paramètres du projet</h2>
+      <button onclick="closeModal('project-settings-modal')" class="text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-lg flex flex-col gap-md">
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Nom</label>
+        <input type="text" id="ps-name" class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface focus:outline-none focus:border-primary transition-colors">
+      </div>
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Description</label>
+        <textarea id="ps-description" rows="2" class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface focus:outline-none focus:border-primary resize-none transition-colors"></textarea>
+      </div>
+      <div>
+        <label class="block text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Webhook Discord</label>
+        <input type="url" id="ps-webhook" placeholder="https://discord.com/api/webhooks/..."
+          class="w-full bg-surface-container-high border border-outline-variant rounded-lg px-md py-sm text-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:border-primary transition-colors">
+      </div>
+      <div class="border border-error/30 rounded-lg p-md mt-4">
+        <h4 class="text-label-md font-semibold text-error mb-sm">Zone de danger</h4>
+        <button onclick="deleteProject()" class="bg-error/10 hover:bg-error/20 text-error border border-error/30 text-label-md px-md py-sm rounded-lg flex items-center gap-sm transition-colors">
+          <span class="material-symbols-outlined text-[18px]">delete</span> Supprimer le projet
+        </button>
+      </div>
+    </div>
+    <div class="px-lg py-md border-t border-outline-variant flex justify-end gap-sm shrink-0">
+      <button onclick="closeModal('project-settings-modal')" class="px-lg py-sm border border-outline-variant rounded-lg text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">Annuler</button>
+      <button onclick="updateProject()" class="px-lg py-sm bg-[#8B5CF6] hover:bg-[#7c3aed] text-white rounded-lg text-label-md font-medium transition-colors">Sauvegarder</button>
+    </div>
+  </div>
+</div>
 
-  <script src="/js/api.js"></script>
-  <script src="/js/app.js"></script>
+<!-- TOAST -->
+<div id="toast-container" class="fixed bottom-6 right-6 z-[200] flex flex-col gap-2"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/app.js"></script>
 </body>
 </html>

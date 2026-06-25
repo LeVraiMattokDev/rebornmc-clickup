@@ -29,6 +29,22 @@ function logActivity(projectId, taskId, userId, action, details) {
   );
 }
 
+// Tasks assigned to current user across all their projects
+router.get('/assigned', (req, res) => {
+  const tasks = db.prepare(`
+    SELECT t.*, p.name as project_name, p.icon as project_icon,
+      u.username as assignee_username, u.color as assignee_color
+    FROM tasks t
+    JOIN projects p ON t.project_id = p.id
+    LEFT JOIN users u ON t.assignee_id = u.id
+    WHERE t.assignee_id = ?
+      AND t.status != 'done'
+    ORDER BY t.due_date ASC NULLS LAST, t.created_at DESC
+    LIMIT 10
+  `).all(req.user.id);
+  res.json(tasks);
+});
+
 router.get('/project/:projectId', (req, res) => {
   const { status, priority, assignee, search } = req.query;
   let query = `
